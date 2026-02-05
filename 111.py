@@ -1,55 +1,6 @@
 import torch
 import torch.nn as nn
 
-"""
-Debug 高手试炼场
-任务：找出导致模型无法训练、NaN 爆炸或数据错乱的元凶。
-注意：这些代码都能跑通，不会报错！你需要发现“不报错的错误”。
-"""
-
-
-def boss_1_the_broken_chain():
-    print("\n=== Boss 1: 断裂的锁链 (梯度消失) ===")
-    # 场景：写了一个很复杂的处理流程，但是 Loss 怎么都不降。
-    # 你的任务：找出梯度是在哪里断掉的。
-
-    # 模拟一个可学习的参数 (比如变换矩阵)
-    transform_matrix = torch.randn(3, 3, requires_grad=True)
-    points = torch.randn(4, 10, 3)  # (B, N, 3)
-    target = torch.randn(4, 10, 3)
-
-    print("Step 1: 初始梯度:", transform_matrix.grad)
-
-    # --- 前向传播过程 ---
-    # 1. 矩阵乘法
-    rotated = torch.matmul(points, transform_matrix)
-
-    # 2. 这里的 Bug 极其隐蔽，常出现在只想“临时处理一下数据”时
-    # [Debug 提示]: 在这一行下面打断点。
-    # 检查 rotated 的属性 `grad_fn`。如果不为 None，说明连着线。
-    # 检查 processed 的属性 `grad_fn`。如果是 None，说明链条断了。
-
-    # --- 危险区域 ---
-    # 开发者想把数据归一化，为了防止除0，先转成 numpy 处理了一下（模拟复杂操作）
-    temp_data = rotated.detach().cpu().numpy()
-    processed = torch.from_numpy(temp_data) / (torch.abs(torch.from_numpy(temp_data)).max() + 1e-6)
-    processed.requires_grad = True  # 开发者以为加上这行就能恢复梯度
-    # ----------------
-
-    # 3. 计算 Loss
-    loss = nn.MSELoss()(processed, target)
-
-    # 4. 反向传播
-    loss.backward()
-
-    # [验证点]: 看看 transform_matrix 有没有梯度？
-    print("Step 2: 反向传播后的梯度:", transform_matrix.grad)
-
-    if transform_matrix.grad is None or transform_matrix.grad.sum() == 0:
-        print("❌ 失败！梯度断了，参数永远不会更新。")
-    else:
-        print("✅ 成功！链条完整。")
-
 
 def boss_2_the_nan_assassin():
     print("\n=== Boss 2: NaN 刺客 (数值不稳) ===")
@@ -130,7 +81,5 @@ def boss_3_the_view_trap():
 
 if __name__ == "__main__":
     # 建议一个个开，这都是深坑
-
-    boss_1_the_broken_chain()
     # boss_2_the_nan_assassin()
     # boss_3_the_view_trap()
